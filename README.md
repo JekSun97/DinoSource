@@ -41,7 +41,7 @@ This language is useful for supporting **modding in games**, implementation in g
 | **Operators** | `+ - * / %` (arithmetic), `&& \|\| !` (logics) |
 | **Enum** | Named constants `enum Status { Idle, Running = 32, Jump = 4 }` |
 | **Functions** | With return types, parameters, recursion |
-| **Classes** | Fields, methods, constructors `ClassName()`, destructors `~ClassName()` |
+| **Classes** | Fields, methods, Inheritance, constructors `ClassName()`, destructors `~ClassName()` |
 | **Conditions** | `if/else`, `switch/case/default` |
 | **Cycles** | `for`, `while`, `repeat(n)`, `jump/POINT` |
 | **Control** | `return`, `break`, `continue`, `delete` |

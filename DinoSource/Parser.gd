@@ -1123,9 +1123,9 @@ func parse_class() -> ASTNode:
 	
 	var name = expect(DSLexer.TokenType.IDENT)
 	
-	#  Наследование (опционально)
+	#  Наследование - синтаксис: class Child : Parent
 	var extends_class = null
-	if current() != null and current().value == "extends":
+	if current() != null and current().type == DSLexer.TokenType.OPERATOR and current().value == ":":
 		next()
 		extends_class = expect(DSLexer.TokenType.IDENT).value
 	
