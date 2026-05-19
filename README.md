@@ -7,7 +7,7 @@
 [![Godot Engine](https://img.shields.io/badge/Godot-4.x-%23478cbf?logo=godot-engine&logoColor=white)](https://godotengine.org)
 [![Ko-Fi](https://img.shields.io/badge/Support-Ko--Fi-%23FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/jeksun)
 
-**DinoSource** - is a full-fledged, open-source, interpreted programming language developed for the **Godot Engine**.
+**DinoSource** - is a full-fledged, open-source, interpreted programming language developed for the **Godot Engine**, written in pure **GDScript**!
 
 This language is useful for supporting **modding in games**, implementation in gameplay where programming is required, the syntax is easily modified, which allows you to easily **create your own language syntax**, or copy other popular languages, program tools where the programming language is used as a design tool.
 
