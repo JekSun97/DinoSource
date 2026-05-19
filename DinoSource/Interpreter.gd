@@ -974,11 +974,7 @@ func eval_expr(node: ASTNode, scope: Dictionary):
 					LangError.error("Runtime Error", "Класс не найден: " + _class_name, node, source_code)
 					return null
 				
-				var method_def = null
-				for m in class_def.get("methods", []):
-					if m["name"] == member:
-						method_def = m
-						break
+				var method_def = find_method_in_chain(_class_name, member)
 				
 				if method_def == null:
 					LangError.error("Runtime Error", "Метод не найден: " + member, node, source_code)
@@ -1479,12 +1475,18 @@ func check_type(expected: String, value) -> bool:
 					return true
 		return false
 	
-	#  5. Классы (в конце, чтобы не перебивать встроенные типы)
+	#  5. Классы (с поддержкой полиморфизма)
 	if classes.has(expected):
-		# null уже проверен выше
 		if typeof(value) == TYPE_DICTIONARY and value.get("__is_instance__", false):
-			return value.get("__class__") == expected
-		# НЕ класс — ошибка!
+			var actual = value.get("__class__")
+			if actual == expected: return true
+			
+			# Проверяем цепочку наследования: Child IS-A Parent
+			var current = actual
+			while current != null and classes.has(current):
+				if current == expected: return true
+				current = classes[current].get("extends")
+			return false
 		return false
 	
 	# 6. Неизвестный тип — ошибка
@@ -1538,8 +1540,18 @@ func create_instance(_class_name: String, args: Array, scope: Dictionary) -> Dic
 		"__fields__": {}
 	}
 	
-	# Инициализируем поля
-	for field in class_def.get("fields", []):
+	# Инициализируем поля (включая унаследованные от родителей)
+	var chain = get_class_chain(_class_name)
+	var seen_fields = {}
+	var all_fields = []
+	
+	for cls_name in chain:
+		for field in classes[cls_name].get("fields", []):
+			if not seen_fields.has(field["name"]):
+				seen_fields[field["name"]] = true
+				all_fields.append(field)
+	
+	for field in all_fields:
 		var value = field.get("value")
 		if value != null:
 			value = eval_expr(value, scope)
@@ -1576,6 +1588,28 @@ func create_instance(_class_name: String, args: Array, scope: Dictionary) -> Dic
 		# Выполняем тело конструктора
 		exec_block(constructor["body"], local)
 	return instance
+
+
+# ВСПОМОГАТЕЛЬНЫЕ ДЛЯ НАСЛЕДОВАНИЯ
+func get_class_chain(className: String) -> Array:
+	var chain = []
+	var current = className
+	var visited = {}
+	while current != null and classes.has(current) and not visited.has(current):
+		visited[current] = true
+		chain.append(current)
+		current = classes[current].get("extends")
+	chain.reverse() # От базового к производному
+	return chain
+
+func find_method_in_chain(className: String, method_name: String):
+	var current = className
+	while current != null and classes.has(current):
+		for m in classes[current].get("methods", []):
+			if m["name"] == method_name:
+				return m
+		current = classes[current].get("extends")
+	return null
 
 
 # =========================

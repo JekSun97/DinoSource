@@ -1,0 +1,27 @@
+class Human {
+	string name = "Unknown";
+	int age = 0;
+}
+
+class Player : Human {
+	string getName() {
+		return this.name;
+	}
+	
+	void setInfo(string n, int a) {
+		this.name = n;
+		this.age = a;
+	}
+}
+
+// Создание
+Player hero = new Player();
+hero.setInfo("Dima", 25);
+
+// Доступ к унаследованным полям
+print("Name: " + hero.getName());   //  Dima
+print("Age: " + str(hero.age)); //  25
+
+// Полиморфизм
+Human baseRef = new Player();      //  check_type разрешает!
+print("Type: " + type(baseRef));    //  Player
