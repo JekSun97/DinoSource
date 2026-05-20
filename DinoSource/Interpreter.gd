@@ -228,31 +228,39 @@ func exec(node: ASTNode, scope: Dictionary):
 		"Delete":
 			var name = node.data["name"]
 			
-			# 1. Находим переменную ПЕРЕД удалением (чтобы вызвать деструктор)
+			# 1. Находим переменную ПЕРЕД удалением
 			var var_data = get_var_full(scope, name)
 			
-			# 2. Если это экземпляр класса — вызываем деструктор
-			if var_data != null:
-				var value = var_data["value"]
+			if var_data == null:
+				LangError.error(
+					"Runtime Error",
+					"Переменная не найдена для удаления: " + name,
+					node,
+					source_code
+				)
+				return null
+			
+			var value = var_data["value"]
+			
+			# 2. Если это экземпляр класса — вызываем ЦЕПОЧКУ деструкторов (сначала дочерний, потом родительский)
+			if typeof(value) == TYPE_DICTIONARY and value.get("__is_instance__", false):
+				var current_class = value.get("__class__")
 				
-				# Проверка: это экземпляр класса?
-				if typeof(value) == TYPE_DICTIONARY and value.get("__is_instance__", false):
-					var _class_name = value.get("__class__")
-					var class_def = classes.get(_class_name)
+				# Идём вверх по цепочке наследования
+				while current_class != null and classes.has(current_class):
+					var class_def = classes[current_class]
 					
-					# Если у класса есть деструктор — выполняем его
-					if class_def != null and class_def.has("destructor") and class_def["destructor"] != null:
+					# Если у текущего класса в цепочке есть деструктор — выполняем
+					if class_def.has("destructor") and class_def["destructor"] != null:
 						var destructor = class_def["destructor"]
-						
-						# Создаём скоуп с this для деструктора
 						var local = {"__parent__": scope, "this": value}
-						
-						# Выполняем тело деструктора
 						exec_block(destructor["body"], local)
+					
+					# Переходим к родительскому классу
+					current_class = class_def.get("extends")
 			
-			# 3. Теперь удаляем переменную из скоупа
+			# 3. Удаляем переменную из скоупа
 			delete_var(scope, name, node)
-			
 			# Не возвращаем значение, это инструкция
 		
 		# CompoundAssign (+=, -=, *=, /=, %=)
