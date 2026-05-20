@@ -227,8 +227,6 @@ func exec(node: ASTNode, scope: Dictionary):
 		
 		"Delete":
 			var name = node.data["name"]
-			
-			# 1. Находим переменную ПЕРЕД удалением
 			var var_data = get_var_full(scope, name)
 			
 			if var_data == null:
@@ -242,25 +240,34 @@ func exec(node: ASTNode, scope: Dictionary):
 			
 			var value = var_data["value"]
 			
-			# 2. Если это экземпляр класса — вызываем ЦЕПОЧКУ деструкторов (сначала дочерний, потом родительский)
+			# Если это экземпляр класса — вызываем ЦЕПОЧКУ деструкторов
 			if typeof(value) == TYPE_DICTIONARY and value.get("__is_instance__", false):
 				var current_class = value.get("__class__")
 				
-				# Идём вверх по цепочке наследования
+				# Проходим снизу вверх: C → B → A (поддержка строки и словаря)
 				while current_class != null and classes.has(current_class):
 					var class_def = classes[current_class]
 					
-					# Если у текущего класса в цепочке есть деструктор — выполняем
+					# Если у класса есть деструктор — выполняем его
 					if class_def.has("destructor") and class_def["destructor"] != null:
 						var destructor = class_def["destructor"]
 						var local = {"__parent__": scope, "this": value}
 						exec_block(destructor["body"], local)
 					
-					# Переходим к родительскому классу
-					current_class = class_def.get("extends")
+					# Получаем имя родительского класса (поддержка строки и словаря)
+					var extends_info = class_def.get("extends")
+					if extends_info == null:
+						current_class = null
+					elif typeof(extends_info) == TYPE_STRING:
+						current_class = extends_info  # Старый формат: "B"
+					elif typeof(extends_info) == TYPE_DICTIONARY:
+						current_class = extends_info.get("class")  # Новый формат: { "class": "B", ... }
+					else:
+						current_class = null
 			
-			# 3. Удаляем переменную из скоупа
+			# Удаляем переменную из скоупа
 			delete_var(scope, name, node)
+			return null
 			# Не возвращаем значение, это инструкция
 		
 		# CompoundAssign (+=, -=, *=, /=, %=)
@@ -1483,7 +1490,7 @@ func check_type(expected: String, value) -> bool:
 					return true
 		return false
 	
-	#  5. Классы (с поддержкой полиморфизма)
+	#  5. Классы (с поддержкой полиморфизма и нового формата extends)
 	if classes.has(expected):
 		if typeof(value) == TYPE_DICTIONARY and value.get("__is_instance__", false):
 			var actual = value.get("__class__")
@@ -1493,7 +1500,18 @@ func check_type(expected: String, value) -> bool:
 			var current = actual
 			while current != null and classes.has(current):
 				if current == expected: return true
-				current = classes[current].get("extends")
+				
+				# Получаем имя родителя (поддержка строки и словаря)
+				var extends_info = classes[current].get("extends")
+				if extends_info == null:
+					current = null
+				elif typeof(extends_info) == TYPE_STRING:
+					current = extends_info  # Старый формат: "Human"
+				elif typeof(extends_info) == TYPE_DICTIONARY:
+					current = extends_info.get("class")  # Новый формат: { "class": "Human", ... }
+				else:
+					current = null
+			
 			return false
 		return false
 	
@@ -1571,6 +1589,51 @@ func create_instance(_class_name: String, args: Array, scope: Dictionary) -> Dic
 			"value": value
 		}
 	
+	# 🔥 ВЫЗОВ КОНСТРУКТОРА РОДИТЕЛЬСКОГО КЛАССА (если указаны аргументы)
+	var extends_info = class_def.get("extends")
+	if extends_info != null:
+		var parent_class_name = null
+		var parent_args_ast = []
+		
+		# Поддержка старого формата (строка) и нового (словарь)
+		if typeof(extends_info) == TYPE_STRING:
+			parent_class_name = extends_info
+		elif typeof(extends_info) == TYPE_DICTIONARY:
+			parent_class_name = extends_info.get("class")
+			parent_args_ast = extends_info.get("args", [])
+		
+		if parent_class_name != null and classes.has(parent_class_name):
+			var parent_def = classes[parent_class_name]
+			var parent_constructor = parent_def.get("constructor")
+			
+			if parent_constructor != null:
+				# Вычисляем аргументы
+				var evaluated_args = []
+				for arg_ast in parent_args_ast:
+					evaluated_args.append(eval_expr(arg_ast, scope))
+				
+				# Проверка количества аргументов
+				if evaluated_args.size() != parent_constructor["params"].size():
+					LangError.error(
+						"Type Error",
+						"Конструктор " + parent_class_name + " ожидает " + str(parent_constructor["params"].size()) + " аргументов, получено " + str(evaluated_args.size()),
+						null,
+						source_code
+					)
+				else:
+					# Создаём скоуп для родительского конструктора
+					var parent_local = {"__parent__": scope, "this": instance}
+					
+					# Передаём аргументы
+					for i in range(min(parent_constructor["params"].size(), evaluated_args.size())):
+						parent_local[parent_constructor["params"][i]] = {
+							"type": parent_constructor["param_types"][i] if i < parent_constructor["param_types"].size() else null,
+							"value": evaluated_args[i]
+						}
+					
+					# Выполняем тело родительского конструктора
+					exec_block(parent_constructor["body"], parent_local)
+	
 	# Вызываем конструктор
 	var constructor = class_def.get("constructor")
 	if constructor != null:
@@ -1603,11 +1666,23 @@ func get_class_chain(className: String) -> Array:
 	var chain = []
 	var current = className
 	var visited = {}
+	
 	while current != null and classes.has(current) and not visited.has(current):
 		visited[current] = true
 		chain.append(current)
-		current = classes[current].get("extends")
-	chain.reverse() # От базового к производному
+		
+		# 🔥 Получаем имя родительского класса (поддержка строки и словаря)
+		var extends_info = classes[current].get("extends")
+		if extends_info == null:
+			current = null
+		elif typeof(extends_info) == TYPE_STRING:
+			current = extends_info  # Старый формат: "Human"
+		elif typeof(extends_info) == TYPE_DICTIONARY:
+			current = extends_info.get("class")  # Новый формат: { "class": "Human", ... }
+		else:
+			current = null
+	
+	chain.reverse()  # От базового к производному
 	return chain
 
 func find_method_in_chain(className: String, method_name: String):
@@ -1616,7 +1691,18 @@ func find_method_in_chain(className: String, method_name: String):
 		for m in classes[current].get("methods", []):
 			if m["name"] == method_name:
 				return m
-		current = classes[current].get("extends")
+		
+		# Получаем родителя (поддержка строки и словаря)
+		var extends_info = classes[current].get("extends")
+		if extends_info == null:
+			current = null
+		elif typeof(extends_info) == TYPE_STRING:
+			current = extends_info
+		elif typeof(extends_info) == TYPE_DICTIONARY:
+			current = extends_info.get("class")
+		else:
+			current = null
+	
 	return null
 
 

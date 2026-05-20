@@ -1123,11 +1123,27 @@ func parse_class() -> ASTNode:
 	
 	var name = expect(DSLexer.TokenType.IDENT)
 	
-	#  Наследование - синтаксис: class Child : Parent
+	#  Наследование - синтаксис: class Child : Parent  или  class Child : Parent(arg1, arg2)
 	var extends_class = null
 	if current() != null and current().type == DSLexer.TokenType.OPERATOR and current().value == ":":
 		next()
-		extends_class = expect(DSLexer.TokenType.IDENT).value
+		var parent_name = expect(DSLexer.TokenType.IDENT).value
+		
+		# Проверка: есть ли аргументы конструктора родителя?
+		var parent_args = []
+		if current() != null and current().type == DSLexer.TokenType.LPAREN:
+			next()  # Съедаем (
+			while current() != null and current().type != DSLexer.TokenType.RPAREN:
+				parent_args.append(parse_expression())
+				if current() != null and current().type == DSLexer.TokenType.COMMA:
+					next()  # Съедаем запятую
+			expect(DSLexer.TokenType.RPAREN)  # Съедаем )
+		
+		# Храним как словарь: { "class": "...", "args": [...] }
+		extends_class = {
+			"class": parent_name,
+			"args": parent_args
+		}
 	
 	expect(DSLexer.TokenType.LBRACE)
 	
