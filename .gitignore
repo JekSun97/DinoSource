@@ -17,4 +17,10 @@ export_credentials.cfg
 .mono/
 data_*/
 mono_crash.*.json
+
+# DinoSource
+/DinoSource !export-ignore
+/DinoSource/** !export-ignore
+
+IDE.tscn !export-ignore
 >>>>>>> 8f901bc1a8cdde21d605d5365e380100c83edefb
