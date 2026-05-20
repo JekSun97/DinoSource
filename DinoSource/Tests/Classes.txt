@@ -25,3 +25,70 @@ print("Age: " + str(hero.age)); //  25
 // Полиморфизм
 Human baseRef = new Player();      //  check_type разрешает!
 print("Type: " + type(baseRef));    //  Player
+
+
+//------------------------------------------------
+
+
+class Animal {
+	string sound;
+	void Animal(string s) {
+		this.sound = s;
+		print("Animal: " + this.sound);
+	}
+}
+
+class Dog : Animal("Woof") {  // <- Синтаксис с аргументами
+	void Dog() {
+		print("Dog construct");
+	}
+}
+
+Dog d = new Dog();
+
+
+//------------------------------------------------
+
+
+class A { void ~A() { print("A"); } }
+class B : A { void ~B() { print("B"); } }
+class C : B { void ~C() { print("C"); } }
+
+C obj = new C();
+delete obj;  // print: C -> B -> A
+
+
+//------------------------------------------------
+
+// Пример: Система инвентаря
+enum ItemType { Weapon, Potion, Key }
+
+class Item {
+	string name;
+	ItemType type;
+	
+	void Item(string n, ItemType t) {
+		this.name = n;
+		this.type = t;
+	}
+}
+
+class Inventory {
+	var items = [];
+	
+	void addItem(Item it) {
+		this.items.add(it);
+		print("Added: " + it.name);
+	}
+	
+	int count() {
+		return this.items.size();
+	}
+}
+
+Inventory bag = new Inventory();
+bag.addItem(new Item("Sword", ItemType.Weapon));
+bag.addItem(new Item("Health Potion", ItemType.Potion));
+
+print("Items in bag: " + str(bag.count()));
+delete bag;
