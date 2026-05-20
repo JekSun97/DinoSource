@@ -490,7 +490,7 @@ func exec(node: ASTNode, scope: Dictionary):
 				# Если ещё не начали выполнять — проверяем совпадение
 				if not start_executing:
 					if block.data["is_default"] or check_case_match(block, switch_value, scope):
-						start_executing = true  # 🔥 Нашли точку входа!
+						start_executing = true  #  Нашли точку входа!
 					else:
 						continue  # Пропускаем этот блок
 				
@@ -502,7 +502,7 @@ func exec(node: ASTNode, scope: Dictionary):
 					if res is ReturnValue:
 						return res
 					if res is BreakValue:
-						return null  # 🔥 Выход из switch
+						return null  #  Выход из switch
 					if res is JumpValue:
 						return res
 					if res is ContinueValue:
@@ -523,7 +523,7 @@ func exec(node: ASTNode, scope: Dictionary):
 		"Continue":
 			return ContinueValue.new()
 		
-		# 🔥 FOR LOOP
+		#  FOR LOOP
 		"ForLoop":
 		# Создаём НОВЫЙ скоуп для цикла
 			var loop_scope = {"__parent__": scope}
@@ -1036,7 +1036,7 @@ func eval_binary(node: ASTNode, scope: Dictionary):
 				return false
 			if not left: 
 				return false  # Правую часть НЕ вычисляем
-			var right = eval_expr(node.data["right"], scope)  # 🔥 Только здесь!
+			var right = eval_expr(node.data["right"], scope)  #  Только здесь!
 			return left and right
 
 		"||", "or":
@@ -1045,7 +1045,7 @@ func eval_binary(node: ASTNode, scope: Dictionary):
 				return false
 			if left: 
 				return true  # Правую часть НЕ вычисляем
-			var right = eval_expr(node.data["right"], scope)  # 🔥 Только здесь!
+			var right = eval_expr(node.data["right"], scope)  #  Только здесь!
 			return left or right
 		
 		# =========================
@@ -1200,7 +1200,7 @@ func eval_call(node: ASTNode, scope: Dictionary):
 	var local = {"__parent__": scope}
 	
 	var params = _func.data["params"]
-	var param_types = _func.data.get("param_types", [])  # 🔥 Получаем типы параметров
+	var param_types = _func.data.get("param_types", [])  #  Получаем типы параметров
 	
 	# ПРОВЕРКА: соответствие количества аргументов
 	if args.size() != params.size():
@@ -1589,7 +1589,7 @@ func create_instance(_class_name: String, args: Array, scope: Dictionary) -> Dic
 			"value": value
 		}
 	
-	# 🔥 ВЫЗОВ КОНСТРУКТОРА РОДИТЕЛЬСКОГО КЛАССА (если указаны аргументы)
+	#  ВЫЗОВ КОНСТРУКТОРА РОДИТЕЛЬСКОГО КЛАССА (если указаны аргументы)
 	var extends_info = class_def.get("extends")
 	if extends_info != null:
 		var parent_class_name = null
@@ -1671,7 +1671,7 @@ func get_class_chain(className: String) -> Array:
 		visited[current] = true
 		chain.append(current)
 		
-		# 🔥 Получаем имя родительского класса (поддержка строки и словаря)
+		#  Получаем имя родительского класса (поддержка строки и словаря)
 		var extends_info = classes[current].get("extends")
 		if extends_info == null:
 			current = null
