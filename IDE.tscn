@@ -39,15 +39,11 @@ func _on_run_btn_pressed() -> void:
 	output.text = \"\"
 	PrintIDE(\"==========◀DinoSource RUN▶==========\")
 	code = codeEdit.text
-	print(\"CODE:\\n\"+code)
 	var clear_code = preprocessor.process(code,script_dir)
-	print(\"\\nPREPROCESSOR:\\n\"+str(clear_code))
 	var tokens = lexer.LexerRun(clear_code)
-	print(\"\\nTOKENS:\\n\"+str(tokens))
 	parser = DSParser.new(tokens)
 	parser.source_code = code
 	var ast = parser.parse()
-	print(\"\\nAST:\\n\"+str(ast))
 	interpreter.source_code = code
 	var start_time = Time.get_ticks_msec()
 	interpreter.run(ast)
