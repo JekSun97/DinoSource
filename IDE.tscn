@@ -44,7 +44,6 @@ func _on_run_btn_pressed() -> void:
 	parser = DSParser.new(tokens)
 	parser.source_code = code
 	var ast = parser.parse()
-	print(\"\\nAST:\\n\"+str(ast))
 	interpreter.source_code = code
 	var start_time = Time.get_ticks_msec()
 	interpreter.run(ast)
