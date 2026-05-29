@@ -897,75 +897,21 @@ func eval_expr(node: ASTNode, scope: Dictionary):
 			return null
 
 
-		# УНИВЕРСАЛЬНЫЙ ВЫЗОВ: arr.method() или obj.method() или enum.method()
+		# УНИВЕРСАЛЬНЫЙ ВЫЗОВ: arr.method() или obj.method()
 		"MemberCall":
 			var member = node.data["member"]
 			var args = []
 			for a in node.data["args"]:
 				args.append(eval_expr(a, scope))
 			
-			# Вычисляем объект (может быть массив, enum или класс)
+			# Вычисляем объект
 			var obj = eval_expr(node.data["object"], scope)
 			
-			# =========================
-			# 1. МАССИВЫ: Встроенные методы
-			# =========================
-			if typeof(obj) == TYPE_ARRAY:
-				match member:
-					"size":
-						return float(obj.size())
-					
-					"add":
-						if args.size() < 1:
-							LangError.error("Runtime Error", member + "() требует 1 аргумент", node, source_code)
-							return null
-						obj.append(args[0])
-						return null
-					
-					"remove":
-						if args.size() < 1:
-							LangError.error("Runtime Error", member + "() требует индекс", node, source_code)
-							return null
-						var idx = int(args[0])
-						# Поддержка отрицательных индексов
-						if idx < 0: idx = obj.size() + idx
-						if idx >= 0 and idx < obj.size():
-							obj.remove_at(idx)
-						return null
-					
-					"pop_back":
-						if obj.size() > 0:
-							return obj.pop_back()
-						return null
-					
-					"has":
-						if args.size() < 1: return false
-						return obj.has(args[0])
-					
-					"find":
-						if args.size() < 1: return -1.0
-						var idx = obj.find(args[0])
-						return int(idx)
-					
-					"clear":
-						obj.clear()
-						return null
-					
-					"copy":
-						return obj.duplicate()
-					
-					_:
-						LangError.error(
-							"Runtime Error",
-							"Метод массива не найден: " + member,
-							node,
-							source_code
-						)
-						return null
+			# 1. ВСТРОЕННЫЕ МЕТОДЫ (Строки и Массивы)
+			if typeof(obj) == TYPE_STRING or typeof(obj) == TYPE_ARRAY:
+				return exec_builtin_methods(obj, member, args, node)
 			
-			# =========================
 			# 2. ENUM: Методы запрещены
-			# =========================
 			if node.data["object"].type == "Identifier":
 				var ident_name = node.data["object"].data["name"]
 				if enums.has(ident_name):
@@ -977,10 +923,7 @@ func eval_expr(node: ASTNode, scope: Dictionary):
 					)
 					return null
 			
-			# =========================
-			# 3. КЛАССЫ:
-			# =========================
-			# сюда можно вставить методы для вызова методов классов
+			#  3. КЛАССЫ:
 			if typeof(obj) == TYPE_DICTIONARY and obj.get("__is_instance__", false):
 				var _class_name = obj["__class__"]
 				var class_def = classes.get(_class_name)
@@ -1010,7 +953,7 @@ func eval_expr(node: ASTNode, scope: Dictionary):
 			else:
 				LangError.error(
 					"Runtime Error",
-					"Вызов метода по не-объекту и не-массиву",
+					"Вызов метода по не-объекту, не-массиву и не-строке",
 					node,
 					source_code
 				)
@@ -1996,3 +1939,125 @@ func _countArrays(scope: Dictionary) -> int:
 		if typeof(data) == TYPE_DICTIONARY and typeof(data.get("value")) == TYPE_ARRAY:
 			count += 1
 	return count
+
+
+# =========================
+#  ВСТРОЕННЫЕ МЕТОДЫ (BUILT-IN METHODS)
+# =========================
+func exec_builtin_methods(obj, method_name: String, args: Array, node: ASTNode) -> Variant:
+	var obj_type = typeof(obj)
+
+	#  СТРОКИ (String)
+	if obj_type == TYPE_STRING:
+		match method_name:
+			"size":
+				return float(obj.length())
+			
+			"get":
+				if args.size() < 1:
+					LangError.error("Runtime Error", method_name + "() требует индекс", node, source_code)
+					return ""
+				var idx = int(args[0])
+				if idx < 0: idx = obj.length() + idx
+				if idx >= 0 and idx < obj.length():
+					return obj.substr(idx, 1)
+				LangError.error("Runtime Error", "Индекс вне границ: " + str(idx), node, source_code)
+				return ""
+			
+			"set":  # Строки неизменяемы → возвращает новую строку
+				if args.size() < 2:
+					LangError.error("Runtime Error", "set() требует индекс и символ", node, source_code)
+					return obj
+				var idx = int(args[0])
+				var ch = str(args[1]).substr(0, 1)
+				if idx < 0: idx = obj.length() + idx
+				if idx >= 0 and idx < obj.length():
+					return obj.substr(0, idx) + ch + obj.substr(idx + 1)
+				LangError.error("Runtime Error", "Индекс вне границ: " + str(idx), node, source_code)
+				return obj
+			
+			"substr":
+				if args.size() < 1:
+					LangError.error("Runtime Error", method_name + "() требует начало", node, source_code)
+					return ""
+				var start = int(args[0])
+				var length = obj.length() if args.size() < 2 else int(args[1])
+				if start < 0: start = obj.length() + start
+				return obj.substr(start, length)
+			
+			"find":
+				if args.size() < 1:
+					LangError.error("Runtime Error", "find() требует подстроку", node, source_code)
+					return -1.0
+				return float(obj.find(str(args[0])))
+			
+			"has":
+				if args.size() < 1: return false
+				return obj.contains(str(args[0]))
+			
+			"to_upper":
+				return obj.to_upper()
+			
+			"to_lower":
+				return obj.to_lower()
+			
+			"strip_edges":
+				return obj.strip_edges()
+			
+			"split":
+				if args.size() < 1:
+					LangError.error("Runtime Error", "split() требует разделитель", node, source_code)
+					return []
+				return obj.split(str(args[0]))
+			
+			"replace":
+				if args.size() < 2:
+					LangError.error("Runtime Error", "replace() требует что и на что менять", node, source_code)
+					return obj
+				return obj.replace(str(args[0]), str(args[1]))
+			
+			_:
+				LangError.error("Runtime Error", "Метод строки не найден: " + method_name, node, source_code)
+				return null
+
+	# МАССИВЫ (Array)
+	elif obj_type == TYPE_ARRAY:
+		match method_name:
+			"size":
+				return float(obj.size())
+			"add":
+				if args.size() < 1:
+					LangError.error("Runtime Error", method_name + "() требует 1 аргумент", node, source_code)
+					return null
+				obj.append(args[0])
+				return null
+			"remove":
+				if args.size() < 1:
+					LangError.error("Runtime Error", method_name + "() требует индекс", node, source_code)
+					return null
+				var idx = int(args[0])
+				if idx < 0: idx = obj.size() + idx
+				if idx >= 0 and idx < obj.size():
+					obj.remove_at(idx)
+				return null
+			"pop_back":
+				if obj.size() > 0:
+					return obj.pop_back()
+				return null
+			"has":
+				if args.size() < 1: return false
+				return obj.has(args[0])
+			"find":
+				if args.size() < 1: return -1.0
+				var idx = obj.find(args[0])
+				return float(idx)
+			"clear":
+				obj.clear()
+				return null
+			"copy", "duplicate":
+				return obj.duplicate()
+			_:
+				LangError.error("Runtime Error", "Метод массива не найден: " + method_name, node, source_code)
+				return null
+
+	return null  # Не встроенный тип передаём управление дальше
