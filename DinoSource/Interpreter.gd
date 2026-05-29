@@ -2008,7 +2008,7 @@ func exec_builtin_methods(obj, method_name: String, args: Array, node: ASTNode) 
 				if args.size() < 1:
 					LangError.error("Runtime Error", "split() требует разделитель", node, source_code)
 					return []
-				return obj.split(str(args[0]))
+				return Array(obj.split(str(args[0])))
 			
 			"replace":
 				if args.size() < 2:
