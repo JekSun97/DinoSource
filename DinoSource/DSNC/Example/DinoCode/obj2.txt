@@ -1,0 +1,8 @@
+string name = "Object2";
+int health = 100;
+
+void Say(string tx) {
+	print("Hi! I'm - " + name);
+	print("My Health: " + str(health));
+	print(tx);
+}

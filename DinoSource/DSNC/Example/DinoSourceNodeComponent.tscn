@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://ca5juonl62jji"]
+
+[ext_resource type="Script" uid="uid://djink23pqo1p" path="res://DinoSource/DSNC/DinoComponent.gd" id="1_qo55r"]
+
+[node name="Scene" type="Node" unique_id=2075569631]
+
+[node name="Obj1" type="Node" parent="." unique_id=1016013724]
+script = ExtResource("1_qo55r")
+script_path = "res://DinoSource/DSNC/Example/DinoCode/obj1.txt"
+
+[node name="Obj2" type="Node" parent="." unique_id=250385120]
+script = ExtResource("1_qo55r")
+script_path = "res://DinoSource/DSNC/Example/DinoCode/obj2.txt"
