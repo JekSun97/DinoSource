@@ -12,12 +12,16 @@ config_version=5
 
 config/name="DinoSource"
 config/description="Author: Артём Божко (JekSun97)"
-config/version="0.8.8"
+config/version="0.93"
 run/main_scene="uid://cbm012ft54d76"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 boot_splash/bg_color=Color(0.72464263, 0.7246426, 0.7246426, 1)
 boot_splash/image="uid://bm26fcxbmkd2m"
 config/icon="uid://bm26fcxbmkd2m"
+
+[autoload]
+
+DinoCompiler="*uid://c6c47n0piybui"
 
 [physics]
 
