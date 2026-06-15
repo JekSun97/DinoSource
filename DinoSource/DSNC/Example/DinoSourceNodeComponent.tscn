@@ -1,13 +1,31 @@
 [gd_scene format=3 uid="uid://ca5juonl62jji"]
 
-[ext_resource type="Script" uid="uid://djink23pqo1p" path="res://DinoSource/DSNC/DinoComponent.gd" id="1_qo55r"]
+[sub_resource type="GDScript" id="GDScript_f3kyq"]
+script/source = "extends \"res://DinoSource/DSNC/DinoComponent.gd\"
+
+func _ready():
+	#dino_script_path = \"res://DinoSource/DSNC/Example/DinoCode/obj1.txt\"
+	dino_init()
+	dino_run()
+	pass
+"
+
+[sub_resource type="GDScript" id="GDScript_qo55r"]
+script/source = "extends \"res://DinoSource/DSNC/DinoComponent.gd\"
+
+func _ready():
+	#dino_script_path = \"res://DinoSource/DSNC/Example/DinoCode/obj2.txt\"
+	dino_init()
+	dino_run()
+	pass
+"
 
 [node name="Scene" type="Node" unique_id=2075569631]
 
 [node name="Obj1" type="Node" parent="." unique_id=1016013724]
-script = ExtResource("1_qo55r")
-script_path = "res://DinoSource/DSNC/Example/DinoCode/obj1.txt"
+script = SubResource("GDScript_f3kyq")
+dino_script_path = "res://DinoSource/DSNC/Example/DinoCode/obj1.txt"
 
 [node name="Obj2" type="Node" parent="." unique_id=250385120]
-script = ExtResource("1_qo55r")
-script_path = "res://DinoSource/DSNC/Example/DinoCode/obj2.txt"
+script = SubResource("GDScript_qo55r")
+dino_script_path = "res://DinoSource/DSNC/Example/DinoCode/obj2.txt"
