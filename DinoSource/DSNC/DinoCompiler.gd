@@ -13,9 +13,11 @@ func get_ast(script_path: String) -> Array:
 		push_error("DinoCompiler: File not found: " + script_path)
 		return []
 	
+	var preproc = DSPreprocessor.new()
+	var clear_code = preproc.process(code)
 	var lexer = DSLexer.new()
 	var parser = DSParser.new([])
-	var tokens = lexer.LexerRun(code)
+	var tokens = lexer.LexerRun(clear_code)
 	parser.tokens = tokens
 	var ast = parser.parse()
 	
