@@ -1,38 +1,47 @@
-
 extends Node
 
-@export var script_path: String = ""  # Path to the .dino file
+@export var dino_script_path: String = ""  # Path to the .dino file
 
 var interpreter: DSInterpreter
 var ast: Array
 
-func _ready():
-	if script_path == "":
+func dino_init():
+	if dino_script_path == "":
 		return
 	
-	ast = DinoCompiler.get_ast(script_path)
+	ast = DinoCompiler.get_ast(dino_script_path)
 	interpreter = DSInterpreter.new()
 	_register_native_functions()
+	pass
 	
-	interpreter.run(ast)
-	if interpreter.existsFunc("Start"):
-		call_deferred("_execute_start")
+
+func dino_run():
+	if interpreter!=null:
+		interpreter.run(ast)
+		if interpreter.existsFunc("Start"):
+			call_deferred("_execute_start")
+	pass
 
 # This function will execute safely when all nodes have already been created
 func _execute_start():
 	interpreter.callFunc("Start", [])
 
+func dino_reg_native_func(func_name:String, _func: Callable):
+	interpreter.registerNativeFunc(func_name, _func)
+	pass
+
 
 func _register_native_functions():
-	interpreter.registerNativeFunc("print", _print)
+	interpreter.registerNativeFunc("print", __print)
 	interpreter.registerNativeFunc("call_obj", _native_call_obj)
 	interpreter.registerNativeFunc("set_obj_var", _native_set_obj_var)
 	interpreter.registerNativeFunc("get_obj_var", _native_get_obj_var)
 	
 		
-func _print(arg):
+func __print(arg):
 	print(arg)
 	pass
+
 
 #  Call the DinoSource function on this object.
 func run_dino_func(func_name: String, args: Array):
@@ -101,5 +110,4 @@ func _native_get_obj_var(...args):
 	var target_node = get_node(path)
 	if target_node and target_node.has_method("get_dino_var"):
 		return target_node.get_dino_var(var_name)
-	
 	return null
