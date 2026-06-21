@@ -29,6 +29,7 @@ This language is useful for supporting **modding in games**, implementation in g
  - Functions and Scope
  - Classes with Constructors/Destructors
  - Arrays and Index Access
+ - DinoSource Node Component (DSNC): is a specialized system for processing DinoSource code across multiple nodes, storing its data and methods individually and creating a bridge between other objects for communication
  
 ### 🔤 Language
 
