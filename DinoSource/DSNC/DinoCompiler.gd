@@ -4,11 +4,15 @@ extends Node
 var ast_cache: Dictionary = {}
 
 func get_ast(script_path: String) -> Array:
-
+	var code: String
 	if ast_cache.has(script_path):
 		return ast_cache[script_path]
-	
-	var code = FileAccess.get_file_as_string(script_path)
+		
+	if script_path.is_absolute_path():
+		code = FileAccess.get_file_as_string(script_path)
+	else:
+		code = script_path
+		
 	if code == "":
 		push_error("DinoCompiler: File not found: " + script_path)
 		return []

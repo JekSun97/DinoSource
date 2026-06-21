@@ -1,6 +1,6 @@
 extends Node
 
-@export var dino_script_path: String = ""  # Path to the .dino file
+@export var dino_script_path: String = ""  # Path to the .dino file or code (string)
 
 var interpreter: DSInterpreter
 var ast: Array
